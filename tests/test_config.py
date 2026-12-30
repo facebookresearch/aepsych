@@ -699,6 +699,33 @@ class ConfigTestCase(unittest.TestCase):
         # most depth is option within section
         self.assertEqual(testconfig, testsample)
 
+    def test_to_dict_keeps_overrides_of_common(self):
+        config_str = """
+            [common]
+            size = 3
+            base = 2
+            scaled = ${base}0
+
+            [alpha]
+            size = 7
+            base = 5
+
+            [beta]
+            other = x
+        """
+        config = Config(config_str=config_str)
+        config_dict = config.to_dict()
+        # alpha's own values, and scaled as resolved from alpha's base
+        self.assertEqual(
+            config_dict["alpha"], {"size": "7", "base": "5", "scaled": "50"}
+        )
+        self.assertEqual(config_dict["beta"], {"other": "x"})
+
+        rebuilt = Config(config_dict=json.loads(config.jsonifyAll()))
+        for section in config:
+            for setting in config[section]:
+                self.assertEqual(rebuilt[section][setting], config[section][setting])
+
     def test_stimuli_compatibility(self):
         config_str1 = """
             [common]

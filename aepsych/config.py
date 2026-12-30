@@ -136,6 +136,8 @@ class Config(configparser.ConfigParser):
 
         Args:
             deduplicate (bool): Whether to deduplicate the 'common' section. Defaults to True.
+                A setting is then left out of another section only if it has the same
+                value there as in 'common', so a section's own value is kept.
 
         Returns:
             dict: Dictionary representation of the config.
@@ -144,9 +146,15 @@ class Config(configparser.ConfigParser):
         for section in self:
             _dict[section] = {}
             for setting in self[section]:
-                if deduplicate and section != "common" and setting in self["common"]:
+                value = self[section][setting]
+                if (
+                    deduplicate
+                    and section != "common"
+                    and setting in self["common"]
+                    and value == self["common"][setting]
+                ):
                     continue
-                _dict[section][setting] = self[section][setting]
+                _dict[section][setting] = value
         return _dict
 
     def get_metadata(self, only_extra: bool = False) -> dict[Any, Any]:
